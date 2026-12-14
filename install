@@ -1,0 +1,16 @@
+#!/bin/bash
+
+# Stop if a command fails.
+set -e
+
+# Find the folder containing this script, even if it is run from elsewhere.
+APP_DIR="$(cd "$(dirname "$0")" && pwd)"
+
+echo "Running Local Scanner extra setup..."
+
+# Add optional setup commands below.
+# Examples:
+# mkdir -p "$HOME/.config/local-scanner"
+# cp "$APP_DIR/example.conf" "$HOME/.config/local-scanner/example.conf"
+
+echo "Local Scanner extra setup complete."
