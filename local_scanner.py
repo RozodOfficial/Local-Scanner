@@ -332,7 +332,7 @@ def show_menu():
         ).pack(pady=4)
     tk.Label(
     content,
-    text="© 2026 Rozod - Local Scanner · Version 1.1.3",
+    text="© 2027 Rozod - Version 1.1.4",
     bg=colors["bg"],
     fg=colors["fg"],
     font=("Arial", 8)
@@ -715,15 +715,51 @@ def show_settings():
         content, text="Theme:", bg=colors["bg"], fg=colors["fg"]
     ).pack(anchor="w")
 
-    theme_var = tk.StringVar(value=settings.get("theme", "dark blue"))
-    for theme_name in ("blue (default)", "black green red", "light", "dark"):
-       tk.Radiobutton(
-    content, text=theme_name.title(), variable=theme_var,
-    value=theme_name,
-    bg=colors["bg"], fg=colors["fg"],
-    selectcolor=colors["panel"], activebackground=colors["bg"]
-).pack(anchor="w")
+    theme_var = tk.StringVar(value=settings.get("theme", "blue"))
 
+    theme_options = (
+        ("blue", "Blue (default)"),
+        ("hacker", "Hacker"),
+        ("light", "Light"),
+        ("dark", "Dark"),
+    )
+
+    for theme_key, label in theme_options:
+        tk.Radiobutton(
+            content,
+            text=label,
+            variable=theme_var,
+            value=theme_key,
+            bg=colors["bg"],
+            fg=colors["fg"],
+            selectcolor=colors["panel"],
+            activebackground=colors["bg"],
+        ).pack(anchor="w")
+
+
+    def show_license():
+        license_path = os.path.join(APP_DIR, "LICENSE")
+
+        try:
+            with open(license_path, encoding="utf-8") as file:
+                license_text = file.read()
+        except OSError as error:
+            messagebox.showerror("Could not open license", str(error))
+            return
+
+        window = tk.Toplevel(root)
+        window.title("License")
+        window.geometry("600x450")
+
+        text = tk.Text(window, wrap="word")
+        scrollbar = ttk.Scrollbar(window, command=text.yview)
+        text.configure(yscrollcommand=scrollbar.set)
+
+        text.pack(side="left", fill="both", expand=True)
+        scrollbar.pack(side="right", fill="y")
+
+        text.insert("1.0", license_text)
+        text.config(state="disabled")
 
     def save():
         try:
@@ -745,6 +781,10 @@ def show_settings():
         bg=colors["button"], fg=colors["fg"]
     ).pack(anchor="w", pady=12)
 
+    tk.Button(
+        content, text="License", command=show_license,
+        bg=colors["button"], fg=colors["fg"]
+    ).pack(anchor="w", pady=4)
 
 def apply_theme(name):
     global colors
