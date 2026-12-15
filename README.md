@@ -25,7 +25,20 @@ network tools are required.
 
 ## Windows installation
 
-From PowerShell, run:
+First download the test branch. Either install Git for Windows and run these
+commands in PowerShell, or download the branch ZIP from the link below and
+extract it:
+
+```powershell
+git clone --branch copilot/windows-port https://github.com/RozodOfficial/Local-Scanner.git
+cd Local-Scanner
+```
+
+[Download the Windows test branch as a ZIP](https://github.com/RozodOfficial/Local-Scanner/archive/refs/heads/copilot/windows-port.zip)
+if you do not want to install Git. For the ZIP, extract it and open PowerShell
+in the extracted `Local-Scanner-copilot-windows-port` folder.
+
+Install Python 3 for Windows with Tcl/Tk support, then run:
 
 ```powershell
 Set-ExecutionPolicy -Scope Process Bypass
