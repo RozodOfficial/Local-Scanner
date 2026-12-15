@@ -68,7 +68,7 @@ If Rozod Network Scanner is available in Pi-Apps, install it there. The
 Pi-Apps installer downloads the program and installs its required packages.
 Then launch it from your applications menu.
 
-## Manual installation
+## Manual installation (Debian and Raspberry Pi OS)
 
 These instructions are for Raspberry Pi OS and Debian-based Linux systems
 with a graphical desktop. Compatibility with every Debian-based distribution
