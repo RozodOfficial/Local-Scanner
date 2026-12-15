@@ -2,28 +2,82 @@ $ErrorActionPreference = "Stop"
 
 $WindowsDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $AppDir = Split-Path -Parent $WindowsDir
-$Python = $null
+$PythonCommand = Get-Command py -ErrorAction SilentlyContinue
+$PythonExecutable = $null
+$PythonArgs = @()
 
-if (Get-Command py -ErrorAction SilentlyContinue) {
-    $Python = "py"
-} elseif (Get-Command python -ErrorAction SilentlyContinue) {
-    $Python = "python"
+if ($PythonCommand) {
+    $PythonExecutable = $PythonCommand.Source
+    $PythonArgs = @("-3")
 } else {
-    throw "Python 3 was not found. Install Python 3 with Tkinter support, then rerun this installer."
+    $PythonCommand = Get-Command python -ErrorAction SilentlyContinue
+    if ($PythonCommand) {
+        $PythonExecutable = $PythonCommand.Source
+    } else {
+        $Winget = Get-Command winget -ErrorAction SilentlyContinue
+        if (-not $Winget) {
+            throw "Python 3 was not found and winget is unavailable. Install Python 3 from https://www.python.org/downloads/windows/ with the Tcl/Tk feature, then rerun this installer."
+        }
+
+        & $Winget.Source install --id Python.Python.3.12 --exact --scope user `
+            --accept-package-agreements --accept-source-agreements
+        if ($LASTEXITCODE -ne 0) {
+            throw "Python installation failed. Install Python 3 with Tcl/Tk support, then rerun this installer."
+        }
+
+        $LauncherPath = Join-Path $env:LOCALAPPDATA "Programs\Python\Launcher\py.exe"
+        $PythonPath = Join-Path $env:LOCALAPPDATA "Programs\Python\Python312\python.exe"
+        if (Test-Path $LauncherPath) {
+            $PythonExecutable = $LauncherPath
+            $PythonArgs = @("-3")
+        } elseif (Test-Path $PythonPath) {
+            $PythonExecutable = $PythonPath
+        } else {
+            throw "Python was installed. Close and reopen PowerShell, then rerun this installer."
+        }
+    }
 }
 
-$PythonArgs = @("-3", "-m")
-if ($Python -eq "python") {
-    $PythonArgs = @("-m")
+$TkinterAvailable = $false
+try {
+    & $PythonExecutable @PythonArgs -c "import tkinter"
+    $TkinterAvailable = ($LASTEXITCODE -eq 0)
+} catch {
+    $TkinterAvailable = $false
 }
 
-& $Python @PythonArgs pip install --upgrade pip
-if ($LASTEXITCODE -ne 0) {
-    throw "pip upgrade failed."
+if (-not $TkinterAvailable) {
+    $Winget = Get-Command winget -ErrorAction SilentlyContinue
+    if (-not $Winget) {
+        throw "Python was found, but Tkinter is unavailable. Install Python 3 with Tcl/Tk support from https://www.python.org/downloads/windows/, then rerun this installer."
+    }
+
+    & $Winget.Source install --id Python.Python.3.12 --exact --scope user `
+        --accept-package-agreements --accept-source-agreements
+    if ($LASTEXITCODE -ne 0) {
+        throw "Python with Tkinter could not be installed."
+    }
+
+    $LauncherPath = Join-Path $env:LOCALAPPDATA "Programs\Python\Launcher\py.exe"
+    $PythonPath = Join-Path $env:LOCALAPPDATA "Programs\Python\Python312\python.exe"
+    if (Test-Path $LauncherPath) {
+        $PythonExecutable = $LauncherPath
+        $PythonArgs = @("-3.12")
+    } elseif (Test-Path $PythonPath) {
+        $PythonExecutable = $PythonPath
+        $PythonArgs = @()
+    } else {
+        throw "Python with Tkinter was installed. Close and reopen PowerShell, then rerun this installer."
+    }
+
+    & $PythonExecutable @PythonArgs -c "import tkinter"
+    if ($LASTEXITCODE -ne 0) {
+        throw "Python 3.12 was installed, but Tkinter is unavailable."
+    }
 }
 
 $RequirementsPath = Join-Path $WindowsDir "requirements.txt"
-& $Python @PythonArgs pip install -r $RequirementsPath
+& $PythonExecutable @PythonArgs -m pip install -r $RequirementsPath
 if ($LASTEXITCODE -ne 0) {
     throw "Python dependency installation failed."
 }

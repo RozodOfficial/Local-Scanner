@@ -1,0 +1,19 @@
+#!/bin/bash
+set -e
+
+APP_DIR="$(cd "$(dirname "$0")" && pwd)"
+SETTINGS_FILE="$APP_DIR/local_scanner_settings.json"
+DESKTOP_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
+
+printf 'This removes Local Scanner files from:\n  %s\n' "$APP_DIR"
+printf 'It preserves local_scanner_settings.json and leaves installed dependencies in place.\n'
+read -r -p "Continue? [y/N] " answer
+case "$answer" in
+    [yY]|[yY][eE][sS]) ;;
+    *) echo "Uninstall cancelled."; exit 0 ;;
+esac
+
+rm -f "$DESKTOP_DIR/local-scanner.desktop"
+find "$APP_DIR" -depth -mindepth 1 ! -path "$SETTINGS_FILE" -exec rm -rf -- {} +
+
+echo "Local Scanner files and menu shortcut removed. Settings and dependencies were kept."

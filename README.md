@@ -38,16 +38,18 @@ cd Local-Scanner
 if you do not want to install Git. For the ZIP, extract it and open PowerShell
 in the extracted `Local-Scanner-copilot-windows-port` folder.
 
-Install Python 3 for Windows with Tcl/Tk support, then run:
+Run the installer. It installs Python 3.12 with `winget` if Python is missing,
+checks for Tkinter, and installs Pillow. If `winget` is unavailable, install
+Python 3 from [python.org](https://www.python.org/downloads/windows/) with
+Tcl/Tk support, then rerun the installer.
 
 ```powershell
 Set-ExecutionPolicy -Scope Process Bypass
 .\windows\install_windows.ps1
 ```
 
-The installer checks for Python, installs Pillow for the optional JPEG logo,
-downloads an OUI vendor database, and creates a **Rozod Network Scanner**
-shortcut in the Windows Start menu. Launch it with:
+The installer also downloads an OUI vendor database and creates a
+**Rozod Network Scanner** shortcut in the Windows Start menu. Launch it with:
 
 ```powershell
 .\windows\launch_windows.bat
@@ -55,6 +57,10 @@ shortcut in the Windows Start menu. Launch it with:
 
 To keep vendor lookup available without downloading data, copy an IEEE
 `oui.txt` file into the repository folder as `oui.txt`.
+
+To uninstall, run `.\windows\uninstall_windows.ps1` from the extracted
+repository folder and confirm. It removes the app files and Start Menu
+shortcut, but keeps `local_scanner_settings.json` and Python dependencies.
 
 ## Install with Pi-Apps
 
@@ -117,3 +123,8 @@ EOF
 
 chmod 644 "$DESKTOP_FILE"
 echo "Installed. Launch Rozod Network Scanner from your applications menu."
+```
+
+To uninstall, run `bash uninstall` from the cloned `Local-Scanner` folder and
+confirm. It removes the app files and applications-menu shortcut, but keeps
+`local_scanner_settings.json` and installed system/Python dependencies.
