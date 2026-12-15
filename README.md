@@ -33,7 +33,7 @@ Open the extracted folder and double-click `windows/install_windows.bat`. It ins
 
 If `winget` is unavailable, install Python 3 from [python.org](https://www.python.org/downloads/windows/) with Tcl/Tk support, then double-click the installer again.
 
-To keep vendor lookup available without downloading data without downloading data, copy an IEEE
+To keep vendor lookup available without downloading data, copy an IEEE
 `oui.txt` file into the repository folder as `oui.txt`.
 
 To uninstall, run `.\windows\uninstall_windows.ps1` from the extracted
