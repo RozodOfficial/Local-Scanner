@@ -80,7 +80,10 @@ def save_settings():
 def run_command(command, timeout=2):
     try:
         return subprocess.run(
-            command, capture_output=True, text=True, timeout=timeout
+            command,
+            capture_output=True,
+            text=True,
+            timeout=timeout,
         )
     except (subprocess.TimeoutExpired, OSError):
         return None
@@ -118,6 +121,15 @@ def discover_hostname(ip):
     if name:
         return name
 
+    if platform.system().lower() == "windows":
+        result = run_command(["nbtstat", "-A", str(ip)])
+        if result and result.returncode == 0:
+            for line in result.stdout.splitlines():
+                match = re.match(r"\s*([A-Za-z0-9_.-]+)\s+<00>\s+", line)
+                if match:
+                    return match.group(1).rstrip(".")
+        return ""
+
     result = run_command(["avahi-resolve", "-a", str(ip)])
     if result and result.returncode == 0 and result.stdout.strip():
         name = result.stdout.strip().split()[-1].rstrip(".")
@@ -143,18 +155,19 @@ def get_mac(ip):
         return ""
 
     match = re.search(
-        r"(?i)\b(?:[0-9a-f]{2}[:-]){5}[0-9a-f]{2}\b",
+        r"(?i)(?:[0-9a-f]{2}[:-]){5}[0-9a-f]{2}",
         result.stdout
     )
     return match.group(0).replace("-", ":").upper() if match else ""
 
 
 def load_vendor_database():
-    paths = (
+    paths = [
+        os.path.join(APP_DIR, "oui.txt"),
         "/usr/share/ieee-data/oui.txt",
         "/usr/share/misc/oui.txt",
         "/usr/share/ieee-data/oui.csv",
-    )
+    ]
     vendors = {}
     for path in paths:
         try:
@@ -162,13 +175,16 @@ def load_vendor_database():
                 for line in file:
                     match = re.match(
                         r"^\s*([0-9A-Fa-f-]{6,8})\s+"
-                        r"\((?:hex|base 16)\)\s+(.+?)\s*$", line
+                        r"(?:\((?:hex|base 16)\)\s*)?(.+?)\s*$",
+                        line,
                     )
                     if match:
                         prefix = re.sub(
                             r"[^0-9A-Fa-f]", "", match.group(1)
                         ).upper()
-                        vendors[prefix] = match.group(2).strip()
+                        label = match.group(2).strip()
+                        if len(prefix) >= 6 and label:
+                            vendors[prefix] = label
             if vendors:
                 break
         except OSError:
@@ -675,7 +691,8 @@ you own or are authorized to check.
 
 TROUBLESHOOTING
 App will not open:
-Run it from a terminal with: python3 local_scanner.py
+On Linux, run: python3 local_scanner.py
+On Windows, run: py -3 local_scanner.py
 The terminal may show the error that explains what is missing.
 
 Some devices are missing:
@@ -804,30 +821,37 @@ def apply_theme(name):
 
 
 
-root = tk.Tk()
-root.title("Local Scanner")
-root.geometry("720x480")
-root.minsize(600, 360)
-root.resizable(True, True)
+def main():
+    global root, content, started
 
-# Tkinter does not normally read JPEG files directly. Pillow enables JPEG
-# loading for the window icon; the menu logo is loaded in show_menu().
-try:
-    if os.path.isfile(LOGO_FILE):
-        from PIL import Image, ImageTk
-        icon_image = ImageTk.PhotoImage(Image.open(LOGO_FILE))
-        root.iconphoto(True, icon_image)
-        root._icon_image = icon_image
-except (ImportError, OSError, tk.TclError):
-    pass
+    root = tk.Tk()
+    root.title("Local Scanner")
+    root.geometry("720x480")
+    root.minsize(600, 360)
+    root.resizable(True, True)
 
-style = ttk.Style()
-style.theme_use("clam")
+    # Tkinter does not normally read JPEG files directly. Pillow enables JPEG
+    # loading for the window icon; the menu logo is loaded in show_menu().
+    try:
+        if os.path.isfile(LOGO_FILE):
+            from PIL import Image, ImageTk
+            icon_image = ImageTk.PhotoImage(Image.open(LOGO_FILE))
+            root.iconphoto(True, icon_image)
+            root._icon_image = icon_image
+    except (ImportError, OSError, tk.TclError):
+        pass
 
-content = tk.Frame(root, bg=colors["bg"])
-content.pack(fill="both", expand=True, padx=8, pady=6)
+    style = ttk.Style()
+    style.theme_use("clam")
 
-apply_theme(settings["theme"])
-started = True
-show_menu()
-root.mainloop()
+    content = tk.Frame(root, bg=colors["bg"])
+    content.pack(fill="both", expand=True, padx=8, pady=6)
+
+    apply_theme(settings["theme"])
+    started = True
+    show_menu()
+    root.mainloop()
+
+
+if __name__ == "__main__":
+    main()

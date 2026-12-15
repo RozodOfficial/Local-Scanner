@@ -1,8 +1,8 @@
 # Rozod Network Scanner
 
 A desktop app for discovering devices on a local network. It uses
-Python and Tkinter and is designed for Raspberry Pi OS and Debian-based
-Linux systems with a graphical desktop.
+Python and Tkinter and supports Raspberry Pi OS, Debian-based Linux, and
+Windows.
 
 ## Features
 
@@ -16,11 +16,32 @@ Linux systems with a graphical desktop.
 
 ## Supported platforms
 
-The app is intended for Raspberry Pi OS and Debian-based Linux systems with
-a graphical desktop. Compatibility can depend on the operating system
-version, available packages, and desktop environment. Other Linux
-distributions and operating systems may need different packages or changes;
-they are not currently guaranteed to work.
+- Windows 10/11
+- Raspberry Pi OS and Debian-based Linux systems with a graphical desktop
+
+Compatibility can depend on OS packages and desktop environment. Windows uses
+built-in `ping`, `arp`, and `nbtstat` commands; no apt repositories or Linux
+network tools are required.
+
+## Windows installation
+
+From PowerShell, run:
+
+```powershell
+Set-ExecutionPolicy -Scope Process Bypass
+.\windows\install_windows.ps1
+```
+
+The installer checks for Python, installs Pillow for the optional JPEG logo,
+downloads an OUI vendor database, and creates a **Rozod Network Scanner**
+shortcut in the Windows Start menu. Launch it with:
+
+```powershell
+.\windows\launch_windows.bat
+```
+
+To keep vendor lookup available without downloading data, copy an IEEE
+`oui.txt` file into the repository folder as `oui.txt`.
 
 ## Install with Pi-Apps
 
@@ -37,11 +58,7 @@ or version is not guaranteed.
 Open a terminal and run:
 
 ```bash
-#!/bin/bash
-set -e
-
-sudo apt update
-sudo apt install -y \
+sudo apt update && sudo apt install -y \
     git \
     python3 \
     python3-tk \
@@ -53,29 +70,37 @@ sudo apt install -y \
     libnss-mdns \
     samba-common-bin
 
-APP_PARENT="$HOME/.local/share"
+APP_PARENT="${XDG_DATA_HOME:-$HOME/.local/share}"
 APP_DIR="$APP_PARENT/Local-Scanner"
-DESKTOP_DIR="$APP_PARENT/applications"
+DESKTOP_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
 DESKTOP_FILE="$DESKTOP_DIR/local-scanner.desktop"
 
-mkdir -p "$APP_PARENT" "$DESKTOP_DIR"
+mkdir -p "$APP_PARENT" "$DESKTOP_DIR" || exit 1
 
 if [ -d "$APP_DIR/.git" ]; then
-    git -C "$APP_DIR" pull --ff-only
+    git -C "$APP_DIR" pull --ff-only || exit 1
 else
-    git clone https://github.com/RozodOfficial/Local-Scanner.git "$APP_DIR"
+    git clone https://github.com/RozodOfficial/Local-Scanner.git "$APP_DIR" || exit 1
 fi
 
-if [ ! -f "$APP_DIR/local_scanner.py" ]; then
-    echo "Error: local_scanner.py was not found in $APP_DIR" >&2
+if [ ! -f "$APP_DIR/local_scanner.py" ] || [ ! -f "$APP_DIR/install" ]; then
+    echo "Error: required Local Scanner files were not found in $APP_DIR" >&2
     exit 1
 fi
 
-if [ ! -f "$APP_DIR/install" ]; then
-    echo "Error: install script was not found in $APP_DIR" >&2
-    exit 1
-fi
+bash "$APP_DIR/install" || exit 1
 
-bash "$APP_DIR/install"
+cat > "$DESKTOP_FILE" <<EOF
+[Desktop Entry]
+Name=Rozod Network Scanner
+Comment=Scan for devices on a local network
+Exec=python3 "$APP_DIR/local_scanner.py"
+Path=$APP_DIR
+Icon=$APP_DIR/local-scanner.jpeg
+Terminal=false
+Type=Application
+Categories=Network;Utility;
+EOF
 
-cat > "$DESKTOP_FILE" <
+chmod 644 "$DESKTOP_FILE"
+echo "Installed. Launch Rozod Network Scanner from your applications menu."
