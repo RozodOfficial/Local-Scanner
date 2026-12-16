@@ -29,14 +29,16 @@ Download and extract the Windows test branch ZIP:
 
 [Download the Windows test branch as a ZIP](https://github.com/RozodOfficial/Local-Scanner/archive/refs/heads/copilot/windows-port.zip)
 
-Open the extracted folder and double-click `windows/install_windows.bat`. It installs Python 3.12 with `winget` if Python is missing, checks for Tkinter, installs Pillow, and creates a **Rozod Network Scanner** shortcut in the Windows Start menu. A terminal window may appear while setup runs.
+Open the extracted folder and double-click `windows/InstallRozodNetworkScanner.bat`. It installs Python 3.12 with `winget` if Python is missing, checks for Tkinter, installs Pillow, and creates a logo-branded **Rozod Network Scanner** shortcut in the Windows Start menu. Setup may open a terminal, but launching the app from the Start menu does not.
 
 If `winget` is unavailable, install Python 3 from [python.org](https://www.python.org/downloads/windows/) with Tcl/Tk support, then double-click the installer again.
+
+To update later, double-click `windows/UpdateRozodNetworkScanner.bat`. It downloads the latest Windows port, refreshes Python dependencies, and keeps your settings and `oui.txt` vendor database.
 
 To keep vendor lookup available without downloading data, copy an IEEE
 `oui.txt` file into the repository folder as `oui.txt`.
 
-To uninstall, run `.\windows\uninstall_windows.ps1` from the extracted
+To uninstall, run `.\windows\UninstallRozodNetworkScanner.ps1` from the extracted
 repository folder and confirm. It removes the app files and Start Menu
 shortcut, but keeps `local_scanner_settings.json` and Python dependencies.
 
@@ -102,6 +104,10 @@ EOF
 chmod 644 "$DESKTOP_FILE"
 echo "Installed. Launch Rozod Network Scanner from your applications menu."
 ```
+
+To update later, run `bash update` from the cloned `Local-Scanner` folder. It
+fast-forwards the current branch and reruns the setup script, while keeping
+`local_scanner_settings.json` and `oui.txt`.
 
 To uninstall, run `bash uninstall` from the cloned `Local-Scanner` folder and
 confirm. It removes the app files and applications-menu shortcut, but keeps

@@ -1,0 +1,32 @@
+#!/bin/bash
+set -euo pipefail
+
+APP_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+
+if ! command -v git >/dev/null 2>&1; then
+    echo "Error: git is required to update Local Scanner." >&2
+    exit 1
+fi
+
+if ! git -C "$APP_DIR" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+    echo "Error: this updater must be run from a cloned Local-Scanner repository." >&2
+    exit 1
+fi
+
+if [ ! -f "$APP_DIR/local_scanner.py" ]; then
+    echo "Error: local_scanner.py was not found in $APP_DIR" >&2
+    exit 1
+fi
+
+if ! git -C "$APP_DIR" pull --ff-only; then
+    echo "Error: update failed. Resolve local changes or branch issues, then retry." >&2
+    exit 1
+fi
+
+if [ ! -f "$APP_DIR/install" ]; then
+    echo "Error: install script was not found in $APP_DIR" >&2
+    exit 1
+fi
+
+bash "$APP_DIR/install"
+echo "Local Scanner updated. Your settings and oui.txt vendor database were kept."
