@@ -1,3 +1,3 @@
 @echo off
-call "%~dp0InstallRozodNetworkScanner.bat" %*
+call "%~dp0installhere.bat" %*
 exit /b %errorlevel%

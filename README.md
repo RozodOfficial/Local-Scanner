@@ -25,20 +25,20 @@ network tools are required.
 
 ## Windows installation
 
-Download and extract the Windows test branch ZIP:
+Download and extract the repository ZIP:
 
-[Download the Windows test branch as a ZIP](https://github.com/RozodOfficial/Local-Scanner/archive/refs/heads/copilot/windows-port.zip)
+[Download the repository as a ZIP](https://github.com/RozodOfficial/Local-Scanner/archive/refs/heads/main.zip)
 
-Open the extracted folder and double-click `windows/InstallRozodNetworkScanner.bat`. It installs Python 3.12 with `winget` if Python is missing, checks for Tkinter, installs Pillow, and creates a logo-branded **Rozod Network Scanner** shortcut in the Windows Start menu. Setup may open a terminal, but launching the app from the Start menu does not.
+Open the extracted folder and double-click `windows/installhere.bat`. It installs Python 3.12 with `winget` if Python is missing, checks for Tkinter, installs Pillow, and creates a logo-branded **Rozod Network Scanner** shortcut in the Windows Start menu. Setup may open a terminal, but launching the app from the Start menu does not.
 
-If `winget` is unavailable, install Python 3 from [python.org](https://www.python.org/downloads/windows/) with Tcl/Tk support, then double-click the installer again.
+If `winget` is unavailable, install Python 3 from [python.org](https://www.python.org/downloads/windows/) with Tcl/Tk support, then double-click `installhere.bat` again.
 
-To update later, double-click `windows/UpdateRozodNetworkScanner.bat`. It downloads the latest Windows port, refreshes Python dependencies, and keeps your settings and `oui.txt` vendor database.
+To update later, double-click `windows/clicktoupdate.bat`. It downloads the latest version, refreshes Python dependencies, and keeps your settings and `oui.txt` vendor database.
 
 To keep vendor lookup available without downloading data, copy an IEEE
 `oui.txt` file into the repository folder as `oui.txt`.
 
-To uninstall, run `.\windows\UninstallRozodNetworkScanner.ps1` from the extracted
+To uninstall, double-click `windows/clicktouninstall.bat` from the extracted
 repository folder and confirm. It removes the app files and Start Menu
 shortcut, but keeps `local_scanner_settings.json` and Python dependencies.
 

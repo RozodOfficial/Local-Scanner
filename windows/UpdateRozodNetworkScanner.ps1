@@ -5,7 +5,7 @@ $AppDir = Split-Path -Parent $WindowsDir
 $TempDir = Join-Path $env:TEMP ("RozodNetworkScannerUpdate-" + [guid]::NewGuid().ToString("N"))
 $ZipPath = Join-Path $TempDir "update.zip"
 $ExtractDir = Join-Path $TempDir "extracted"
-$ArchiveUrl = "https://github.com/RozodOfficial/Local-Scanner/archive/refs/heads/copilot/windows-port.zip"
+$ArchiveUrl = "https://github.com/RozodOfficial/Local-Scanner/archive/refs/heads/main.zip"
 
 try {
     New-Item -ItemType Directory -Force -Path $ExtractDir | Out-Null
@@ -36,7 +36,7 @@ try {
         if ($PythonCommand) {
             $PythonExecutable = $PythonCommand.Source
         } else {
-            throw "Python 3 was not found. Run InstallRozodNetworkScanner.bat to repair the installation."
+            throw "Python 3 was not found. Run installhere.bat to repair the installation."
         }
     }
 
@@ -80,7 +80,7 @@ try {
     }
     $Shortcut.Save()
 
-    Write-Host "Rozod Network Scanner updated from copilot/windows-port."
+    Write-Host "Rozod Network Scanner updated from main."
     Write-Host "Your settings and oui.txt vendor database were kept."
 } finally {
     if (Test-Path $TempDir) {
