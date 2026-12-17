@@ -8,6 +8,8 @@ Windows.
 
 - Check a private network range for ping responses, hostnames, MAC addresses,
   and selected TCP ports.
+- Scan private IPv4 and IPv6 CIDR ranges. Scans are limited to 256 addresses;
+  typical IPv6 `/64` networks must be narrowed to a smaller range.
 - Show possible vendor, device, and operating-system clues. These guesses
   may be incomplete or inaccurate.
 - Export scan results to CSV and compare two CSV exports.

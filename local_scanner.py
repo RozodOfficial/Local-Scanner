@@ -90,10 +90,17 @@ def run_command(command, timeout=2):
 
 
 def ping_info(ip):
+    ipv6 = ipaddress.ip_address(ip).version == 6
     if platform.system().lower() == "windows":
-        command = ["ping", "-n", "1", "-w", "700", str(ip)]
+        command = ["ping"]
+        if ipv6:
+            command.append("-6")
+        command.extend(["-n", "1", "-w", "700", str(ip)])
     else:
-        command = ["ping", "-c", "1", "-W", "1", str(ip)]
+        command = ["ping"]
+        if ipv6:
+            command.append("-6")
+        command.extend(["-c", "1", "-W", "1", str(ip)])
 
     result = run_command(command)
     if not result or result.returncode != 0:
@@ -101,7 +108,7 @@ def ping_info(ip):
 
     output = result.stdout + result.stderr
     time_match = re.search(r"time[=<]\s*([\d.]+)\s*ms", output, re.I)
-    ttl_match = re.search(r"\bttl[=]\s*(\d+)", output, re.I)
+    ttl_match = re.search(r"\b(?:ttl|hlim)[=]\s*(\d+)", output, re.I)
     return (
         True,
         time_match.group(1) + " ms" if time_match else "yes",
@@ -145,8 +152,12 @@ def discover_hostname(ip):
 
 
 def get_mac(ip):
+    ipv6 = ipaddress.ip_address(ip).version == 6
     if platform.system().lower() == "windows":
-        command = ["arp", "-a", str(ip)]
+        command = (
+            ["netsh", "interface", "ipv6", "show", "neighbors"]
+            if ipv6 else ["arp", "-a", str(ip)]
+        )
     else:
         command = ["ip", "neigh", "show", str(ip)]
 
@@ -154,11 +165,30 @@ def get_mac(ip):
     if not result:
         return ""
 
-    match = re.search(
-        r"(?i)(?:[0-9a-f]{2}[:-]){5}[0-9a-f]{2}",
-        result.stdout
-    )
+    if ipv6 and platform.system().lower() == "windows":
+        target = ipaddress.ip_address(ip)
+        for line in result.stdout.splitlines():
+            addresses = (token.strip("()[]") for token in line.split())
+            if any(
+                _same_ip_address(address, target)
+                for address in addresses
+            ):
+                match = re.search(
+                    r"(?i)(?:[0-9a-f]{2}[:-]){5}[0-9a-f]{2}", line
+                )
+                if match:
+                    return match.group(0).replace("-", ":").upper()
+        return ""
+
+    match = re.search(r"(?i)(?:[0-9a-f]{2}[:-]){5}[0-9a-f]{2}", result.stdout)
     return match.group(0).replace("-", ":").upper() if match else ""
+
+
+def _same_ip_address(value, target):
+    try:
+        return ipaddress.ip_address(value.split("%", 1)[0]) == target
+    except ValueError:
+        return False
 
 
 def load_vendor_database():
@@ -287,6 +317,34 @@ def read_ports(text):
         return ports
     except ValueError:
         raise ValueError("Enter comma-separated TCP ports from 1 to 65535.")
+
+
+def read_network_hosts(text):
+    try:
+        network = ipaddress.ip_network(text.strip(), strict=False)
+    except ValueError as error:
+        raise ValueError(
+            "Enter a valid IPv4 or IPv6 network in CIDR notation."
+        ) from error
+
+    if not network.is_private:
+        raise ValueError("Enter a private local network.")
+
+    if network.version == 4:
+        host_count = network.num_addresses
+        if network.prefixlen < 31:
+            host_count -= 2
+    else:
+        host_count = network.num_addresses
+        if network.prefixlen < 127:
+            host_count -= 1
+
+    if host_count > MAX_HOSTS:
+        raise ValueError(
+            f"Use a network with at most {MAX_HOSTS} hosts. "
+            "IPv6 networks are often much larger; enter a smaller subnet."
+        )
+    return list(network.hosts())
 
 
 def clear_page():
@@ -431,7 +489,7 @@ def show_scan():
         bg=colors["bg"], fg=colors["fg"]
     ).grid(row=0, column=0, sticky="w")
 
-    network_box = tk.Entry(controls, width=19)
+    network_box = tk.Entry(controls, width=43)
     network_box.insert(0, "192.168.1.0/24")
     network_box.grid(row=1, column=0, padx=(0, 8), sticky="ew")
 
@@ -504,16 +562,7 @@ def show_scan():
 
     def begin_scan():
         try:
-            network = ipaddress.ip_network(
-                network_box.get().strip(), strict=False
-            )
-            if not network.is_private:
-                raise ValueError("Enter a private local network.")
-            hosts = list(network.hosts())
-            if len(hosts) > MAX_HOSTS:
-                raise ValueError(
-                    f"Use a network with at most {MAX_HOSTS} hosts."
-                )
+            hosts = read_network_hosts(network_box.get())
             ports = read_ports(ports_box.get())
         except ValueError as error:
             messagebox.showerror("Check scan settings", str(error))
