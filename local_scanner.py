@@ -174,7 +174,7 @@ def load_vendor_database():
             with open(path, encoding="utf-8", errors="replace") as file:
                 for line in file:
                     match = re.match(
-                        r"^\s*([0-9A-Fa-f-]{6,8})\s+"
+                        r"^\s*([0-9A-Fa-f-]{6,9})\s+"
                         r"(?:\((?:hex|base 16)\)\s*)?(.+?)\s*$",
                         line,
                     )

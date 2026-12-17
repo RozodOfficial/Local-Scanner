@@ -66,6 +66,22 @@ class WindowsCompatibilityTests(unittest.TestCase):
 
         self.assertEqual(vendors["AABBCC"], "Example Networks")
 
+    def test_vendor_database_supports_ma_m_and_ma_s_prefixes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            oui_path = Path(directory) / "oui.txt"
+            oui_path.write_text(
+                "AABBCC   (base 16) Example MA-L\n"
+                "AABBCCD  (base 16) Example MA-M\n"
+                "AABBCCDDE (base 16) Example MA-S\n",
+                encoding="utf-8",
+            )
+            with patch.object(local_scanner, "APP_DIR", directory):
+                vendors = local_scanner.load_vendor_database()
+
+        self.assertEqual(vendors["AABBCC"], "Example MA-L")
+        self.assertEqual(vendors["AABBCCD"], "Example MA-M")
+        self.assertEqual(vendors["AABBCCDDE"], "Example MA-S")
+
 
 if __name__ == "__main__":
     unittest.main()
