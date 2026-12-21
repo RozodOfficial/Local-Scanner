@@ -31,18 +31,28 @@ Download and extract the repository ZIP:
 
 [Download the repository as a ZIP](https://github.com/RozodOfficial/Local-Scanner/archive/refs/heads/main.zip)
 
-Open the extracted folder and double-click `windows/installhere.bat`. It installs Python 3.12 with `winget` if Python is missing, checks for Tkinter, installs Pillow, and creates a logo-branded **Rozod Network Scanner** shortcut in the Windows Start menu. Setup may open a terminal, but launching the app from the Start menu does not.
+From the extracted folder, double-click `windows/install.bat`. It installs
+Python 3.12 with `winget` if Python is missing, checks for Tkinter, installs
+Pillow, copies the scanner to `%LOCALAPPDATA%\Local-Scanner`, and creates a
+Start menu shortcut that launches the installed copy. You can move or remove
+the extracted ZIP folder after installation.
 
-If `winget` is unavailable, install Python 3 from [python.org](https://www.python.org/downloads/windows/) with Tcl/Tk support, then double-click `installhere.bat` again.
+If `winget` is unavailable, install Python 3 from
+[python.org](https://www.python.org/downloads/windows/) with Tcl/Tk support,
+then run `windows/install.bat` again.
 
-To update later, double-click `windows/clicktoupdate.bat`. It downloads the latest version, refreshes Python dependencies, and keeps your settings and `oui.txt` vendor database.
+To update later, download and extract the latest ZIP, then double-click
+`windows/update.bat`. It updates the installed copy, refreshes Python
+dependencies, and keeps your settings and `oui.txt` vendor database.
 
 To keep vendor lookup available without downloading data, copy an IEEE
-`oui.txt` file into the repository folder as `oui.txt`.
+`oui.txt` file into the extracted repository folder before installing. Updates
+preserve an existing `oui.txt` in the per-user installation.
 
-To uninstall, double-click `windows/clicktouninstall.bat` from the extracted
-repository folder and confirm. It removes the app files and Start Menu
-shortcut, but keeps `local_scanner_settings.json` and Python dependencies.
+To uninstall, download and extract the repository ZIP if needed, then
+ double-click `windows/uninstall.bat` and confirm. It removes the installed app
+files and Start menu shortcut, but keeps `local_scanner_settings.json` and
+Python dependencies.
 
 ## Install with Pi-Apps
 

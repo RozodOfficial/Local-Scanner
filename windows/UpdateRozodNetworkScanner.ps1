@@ -1,7 +1,15 @@
 $ErrorActionPreference = "Stop"
 
-$WindowsDir = Split-Path -Parent $MyInvocation.MyCommand.Path
-$AppDir = Split-Path -Parent $WindowsDir
+if (-not $env:LOCALAPPDATA) {
+    throw "Windows per-user app data could not be located. Sign in to Windows and retry."
+}
+
+$AppDir = Join-Path $env:LOCALAPPDATA "Local-Scanner"
+$WindowsDir = Join-Path $AppDir "windows"
+if (-not (Test-Path (Join-Path $AppDir "local_scanner.py"))) {
+    throw "Rozod Network Scanner is not installed. Run install.bat first."
+}
+
 $TempDir = Join-Path $env:TEMP ("RozodNetworkScannerUpdate-" + [guid]::NewGuid().ToString("N"))
 $ZipPath = Join-Path $TempDir "update.zip"
 $ExtractDir = Join-Path $TempDir "extracted"
@@ -20,9 +28,24 @@ try {
         throw "The downloaded update did not contain the expected Local Scanner files."
     }
 
-    & robocopy $ArchiveRoot.FullName $AppDir /E /NFL /NDL /NJH /NJS /NP
+    & robocopy $ArchiveRoot.FullName $AppDir /E /XF local_scanner_settings.json oui.txt /XD .git /NFL /NDL /NJH /NJS /NP
     if ($LASTEXITCODE -ge 8) {
         throw "Could not copy the updated application files."
+    }
+
+    $LegacyFiles = @(
+        "installhere.bat",
+        "install_windows.bat",
+        "install_windows.ps1",
+        "clicktoupdate.bat",
+        "clicktouninstall.bat",
+        "uninstall_windows.ps1"
+    )
+    foreach ($Name in $LegacyFiles) {
+        $LegacyPath = Join-Path $WindowsDir $Name
+        if (Test-Path $LegacyPath) {
+            Remove-Item -LiteralPath $LegacyPath -Force
+        }
     }
 
     $PythonCommand = Get-Command py -ErrorAction SilentlyContinue
@@ -36,7 +59,7 @@ try {
         if ($PythonCommand) {
             $PythonExecutable = $PythonCommand.Source
         } else {
-            throw "Python 3 was not found. Run installhere.bat to repair the installation."
+            throw "Python 3 was not found. Run install.bat to repair the installation."
         }
     }
 
@@ -62,7 +85,7 @@ try {
     }
     $PythonwPath = Join-Path (Split-Path -Parent $PythonPath.Trim()) "pythonw.exe"
     if (-not (Test-Path $PythonwPath)) {
-        throw "pythonw.exe was not found beside Python. Repair the Python installation, then rerun this updater."
+        throw "pythonw.exe was not found beside Python. Repair the Python installation, then rerun the updater."
     }
 
     $StartMenuDir = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs"
@@ -81,6 +104,7 @@ try {
     $Shortcut.Save()
 
     Write-Host "Rozod Network Scanner updated from main."
+    Write-Host "Installed files: $AppDir"
     Write-Host "Your settings and oui.txt vendor database were kept."
 } finally {
     if (Test-Path $TempDir) {

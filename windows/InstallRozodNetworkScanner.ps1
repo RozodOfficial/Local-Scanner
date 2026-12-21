@@ -1,7 +1,54 @@
 $ErrorActionPreference = "Stop"
 
-$WindowsDir = Split-Path -Parent $MyInvocation.MyCommand.Path
-$AppDir = Split-Path -Parent $WindowsDir
+if (-not $env:LOCALAPPDATA) {
+    throw "Windows per-user app data could not be located. Sign in to Windows and retry."
+}
+
+$SourceWindowsDir = Split-Path -Parent $MyInvocation.MyCommand.Path
+$SourceAppDir = Split-Path -Parent $SourceWindowsDir
+$AppDir = Join-Path $env:LOCALAPPDATA "Local-Scanner"
+$WindowsDir = Join-Path $AppDir "windows"
+$SettingsName = "local_scanner_settings.json"
+$OuiName = "oui.txt"
+
+New-Item -ItemType Directory -Force -Path $AppDir | Out-Null
+
+$SourceSettings = Join-Path $SourceAppDir $SettingsName
+$InstalledSettings = Join-Path $AppDir $SettingsName
+if (-not (Test-Path $InstalledSettings) -and (Test-Path $SourceSettings)) {
+    Copy-Item -LiteralPath $SourceSettings -Destination $InstalledSettings
+}
+
+$SourceOui = Join-Path $SourceAppDir $OuiName
+$InstalledOui = Join-Path $AppDir $OuiName
+if (-not (Test-Path $InstalledOui) -and (Test-Path $SourceOui)) {
+    Copy-Item -LiteralPath $SourceOui -Destination $InstalledOui
+}
+
+$SourceRoot = [System.IO.Path]::GetFullPath($SourceAppDir).TrimEnd('\')
+$InstallRoot = [System.IO.Path]::GetFullPath($AppDir).TrimEnd('\')
+if (-not $SourceRoot.Equals($InstallRoot, [System.StringComparison]::OrdinalIgnoreCase)) {
+    & robocopy $SourceAppDir $AppDir /E /XF $SettingsName $OuiName /XD .git /NFL /NDL /NJH /NJS /NP
+    if ($LASTEXITCODE -ge 8) {
+        throw "Could not copy the application files into $AppDir."
+    }
+}
+
+$LegacyFiles = @(
+    "installhere.bat",
+    "install_windows.bat",
+    "install_windows.ps1",
+    "clicktoupdate.bat",
+    "clicktouninstall.bat",
+    "uninstall_windows.ps1"
+)
+foreach ($Name in $LegacyFiles) {
+    $LegacyPath = Join-Path $WindowsDir $Name
+    if (Test-Path $LegacyPath) {
+        Remove-Item -LiteralPath $LegacyPath -Force
+    }
+}
+
 $PythonCommand = Get-Command py -ErrorAction SilentlyContinue
 $PythonExecutable = $null
 $PythonArgs = @()
@@ -101,12 +148,11 @@ if (Test-Path $LogoPath) {
     }
 }
 
-$OuiPath = Join-Path $AppDir "oui.txt"
-if (-not (Test-Path $OuiPath)) {
+if (-not (Test-Path $InstalledOui)) {
     try {
         Invoke-WebRequest `
             -Uri "https://standards-oui.ieee.org/oui/oui.txt" `
-            -OutFile $OuiPath `
+            -OutFile $InstalledOui `
             -UseBasicParsing
     } catch {
         Write-Warning "Could not download the OUI vendor database. Vendor lookup will be unavailable until oui.txt is added."
@@ -130,4 +176,5 @@ if (Test-Path $IconPath) {
 $Shortcut.Save()
 
 Write-Host "Windows setup complete."
+Write-Host "Installed files: $AppDir"
 Write-Host "Start menu shortcut: $ShortcutPath"
