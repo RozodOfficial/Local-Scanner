@@ -10,19 +10,31 @@ $AppDir = Join-Path $env:LOCALAPPDATA "Local-Scanner"
 $WindowsDir = Join-Path $AppDir "windows"
 $SettingsName = "local_scanner_settings.json"
 $OuiName = "oui.txt"
-
-New-Item -ItemType Directory -Force -Path $AppDir | Out-Null
-
-$SourceSettings = Join-Path $SourceAppDir $SettingsName
-$InstalledSettings = Join-Path $AppDir $SettingsName
-if (-not (Test-Path $InstalledSettings) -and (Test-Path $SourceSettings)) {
-    Copy-Item -LiteralPath $SourceSettings -Destination $InstalledSettings
+$StartMenuDir = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs"
+$ShortcutPath = Join-Path $StartMenuDir "Rozod Network Scanner.lnk"
+$WScriptShell = New-Object -ComObject WScript.Shell
+$PreviousWorkingDirectory = $null
+if (Test-Path $ShortcutPath) {
+    $PreviousWorkingDirectory = $WScriptShell.CreateShortcut($ShortcutPath).WorkingDirectory
 }
 
-$SourceOui = Join-Path $SourceAppDir $OuiName
-$InstalledOui = Join-Path $AppDir $OuiName
-if (-not (Test-Path $InstalledOui) -and (Test-Path $SourceOui)) {
-    Copy-Item -LiteralPath $SourceOui -Destination $InstalledOui
+New-Item -ItemType Directory -Force -Path $AppDir | Out-Null
+foreach ($Name in @($SettingsName, $OuiName)) {
+    $InstalledPath = Join-Path $AppDir $Name
+    if (Test-Path $InstalledPath) {
+        continue
+    }
+
+    foreach ($CandidateDir in @($SourceAppDir, $PreviousWorkingDirectory)) {
+        if ([string]::IsNullOrWhiteSpace($CandidateDir)) {
+            continue
+        }
+        $CandidatePath = Join-Path $CandidateDir $Name
+        if (Test-Path $CandidatePath) {
+            Copy-Item -LiteralPath $CandidatePath -Destination $InstalledPath
+            break
+        }
+    }
 }
 
 $SourceRoot = [System.IO.Path]::GetFullPath($SourceAppDir).TrimEnd('\')
@@ -148,6 +160,7 @@ if (Test-Path $LogoPath) {
     }
 }
 
+$InstalledOui = Join-Path $AppDir $OuiName
 if (-not (Test-Path $InstalledOui)) {
     try {
         Invoke-WebRequest `
@@ -159,12 +172,8 @@ if (-not (Test-Path $InstalledOui)) {
     }
 }
 
-$StartMenuDir = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs"
 New-Item -ItemType Directory -Force -Path $StartMenuDir | Out-Null
-$ShortcutPath = Join-Path $StartMenuDir "Rozod Network Scanner.lnk"
 $ScriptPath = Join-Path $AppDir "local_scanner.py"
-
-$WScriptShell = New-Object -ComObject WScript.Shell
 $Shortcut = $WScriptShell.CreateShortcut($ShortcutPath)
 $Shortcut.TargetPath = $PythonwPath
 $Shortcut.Arguments = "`"$ScriptPath`""

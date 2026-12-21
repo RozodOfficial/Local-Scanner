@@ -35,7 +35,9 @@ From the extracted folder, double-click `windows/install.bat`. It installs
 Python 3.12 with `winget` if Python is missing, checks for Tkinter, installs
 Pillow, copies the scanner to `%LOCALAPPDATA%\Local-Scanner`, and creates a
 Start menu shortcut that launches the installed copy. You can move or remove
-the extracted ZIP folder after installation.
+the extracted ZIP folder after installation. If upgrading an older setup,
+this installer also migrates settings and `oui.txt` from the previous
+Start menu shortcut's folder when those files are still there.
 
 If `winget` is unavailable, install Python 3 from
 [python.org](https://www.python.org/downloads/windows/) with Tcl/Tk support,
@@ -50,7 +52,7 @@ To keep vendor lookup available without downloading data, copy an IEEE
 preserve an existing `oui.txt` in the per-user installation.
 
 To uninstall, download and extract the repository ZIP if needed, then
- double-click `windows/uninstall.bat` and confirm. It removes the installed app
+double-click `windows/uninstall.bat` and confirm. It removes the installed app
 files and Start menu shortcut, but keeps `local_scanner_settings.json` and
 Python dependencies.
 
