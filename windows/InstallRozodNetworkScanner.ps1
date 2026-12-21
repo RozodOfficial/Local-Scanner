@@ -1,7 +1,66 @@
 $ErrorActionPreference = "Stop"
 
-$WindowsDir = Split-Path -Parent $MyInvocation.MyCommand.Path
-$AppDir = Split-Path -Parent $WindowsDir
+if (-not $env:LOCALAPPDATA) {
+    throw "Windows per-user app data could not be located. Sign in to Windows and retry."
+}
+
+$SourceWindowsDir = Split-Path -Parent $MyInvocation.MyCommand.Path
+$SourceAppDir = Split-Path -Parent $SourceWindowsDir
+$AppDir = Join-Path $env:LOCALAPPDATA "Local-Scanner"
+$WindowsDir = Join-Path $AppDir "windows"
+$SettingsName = "local_scanner_settings.json"
+$OuiName = "oui.txt"
+$StartMenuDir = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs"
+$ShortcutPath = Join-Path $StartMenuDir "Rozod Network Scanner.lnk"
+$WScriptShell = New-Object -ComObject WScript.Shell
+$PreviousWorkingDirectory = $null
+if (Test-Path $ShortcutPath) {
+    $PreviousWorkingDirectory = $WScriptShell.CreateShortcut($ShortcutPath).WorkingDirectory
+}
+
+New-Item -ItemType Directory -Force -Path $AppDir | Out-Null
+foreach ($Name in @($SettingsName, $OuiName)) {
+    $InstalledPath = Join-Path $AppDir $Name
+    if (Test-Path $InstalledPath) {
+        continue
+    }
+
+    foreach ($CandidateDir in @($SourceAppDir, $PreviousWorkingDirectory)) {
+        if ([string]::IsNullOrWhiteSpace($CandidateDir)) {
+            continue
+        }
+        $CandidatePath = Join-Path $CandidateDir $Name
+        if (Test-Path $CandidatePath) {
+            Copy-Item -LiteralPath $CandidatePath -Destination $InstalledPath
+            break
+        }
+    }
+}
+
+$SourceRoot = [System.IO.Path]::GetFullPath($SourceAppDir).TrimEnd('\')
+$InstallRoot = [System.IO.Path]::GetFullPath($AppDir).TrimEnd('\')
+if (-not $SourceRoot.Equals($InstallRoot, [System.StringComparison]::OrdinalIgnoreCase)) {
+    & robocopy $SourceAppDir $AppDir /E /XF $SettingsName $OuiName /XD .git /NFL /NDL /NJH /NJS /NP
+    if ($LASTEXITCODE -ge 8) {
+        throw "Could not copy the application files into $AppDir."
+    }
+}
+
+$LegacyFiles = @(
+    "installhere.bat",
+    "install_windows.bat",
+    "install_windows.ps1",
+    "clicktoupdate.bat",
+    "clicktouninstall.bat",
+    "uninstall_windows.ps1"
+)
+foreach ($Name in $LegacyFiles) {
+    $LegacyPath = Join-Path $WindowsDir $Name
+    if (Test-Path $LegacyPath) {
+        Remove-Item -LiteralPath $LegacyPath -Force
+    }
+}
+
 $PythonCommand = Get-Command py -ErrorAction SilentlyContinue
 $PythonExecutable = $null
 $PythonArgs = @()
@@ -101,24 +160,20 @@ if (Test-Path $LogoPath) {
     }
 }
 
-$OuiPath = Join-Path $AppDir "oui.txt"
-if (-not (Test-Path $OuiPath)) {
+$InstalledOui = Join-Path $AppDir $OuiName
+if (-not (Test-Path $InstalledOui)) {
     try {
         Invoke-WebRequest `
             -Uri "https://standards-oui.ieee.org/oui/oui.txt" `
-            -OutFile $OuiPath `
+            -OutFile $InstalledOui `
             -UseBasicParsing
     } catch {
         Write-Warning "Could not download the OUI vendor database. Vendor lookup will be unavailable until oui.txt is added."
     }
 }
 
-$StartMenuDir = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs"
 New-Item -ItemType Directory -Force -Path $StartMenuDir | Out-Null
-$ShortcutPath = Join-Path $StartMenuDir "Rozod Network Scanner.lnk"
 $ScriptPath = Join-Path $AppDir "local_scanner.py"
-
-$WScriptShell = New-Object -ComObject WScript.Shell
 $Shortcut = $WScriptShell.CreateShortcut($ShortcutPath)
 $Shortcut.TargetPath = $PythonwPath
 $Shortcut.Arguments = "`"$ScriptPath`""
@@ -130,4 +185,5 @@ if (Test-Path $IconPath) {
 $Shortcut.Save()
 
 Write-Host "Windows setup complete."
+Write-Host "Installed files: $AppDir"
 Write-Host "Start menu shortcut: $ShortcutPath"
